@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GateHop
 
-## Getting Started
+Know where to go, what is open, and what is worth the detour.
 
-First, run the development server:
+GateHop is a mobile-first airport companion for **SEA**, **ORD**, and **ATL**. It combines schematic indoor navigation, flight-aware journey planning, security recommendations, community reports, sourced airport facts, and privacy-safe first-party sponsored retail discovery.
+
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No API keys are required. The app runs on high-quality **demo data** by default.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Next.js development server |
+| `npm run build` | Production build |
+| `npm run start` | Start production server |
+| `npm test` | Vitest unit tests (routing, sponsored ranking) |
+| `npm run test:e2e` | Playwright smoke tests |
+| `npm run seed` | Print / push seed summary (Supabase when configured) |
+| `npm run typecheck` | TypeScript strict check |
 
-To learn more about Next.js, take a look at the following resources:
+## Demo personas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+No passwords. Open [`/demo`](/demo) or use the persona selector in the header:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Persona | What you see |
+|---------|----------------|
+| Guest traveler | Core journey with no account |
+| Registered traveler | Same journey + preference / privacy controls |
+| Retail partner | `/partner` campaigns, locations, analytics |
+| Airport moderator | `/admin/*` reports, facts, security waits |
 
-## Deploy on Vercel
+Travelers do **not** need an account for the core journey.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Environment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Copy `.env.example` to `.env.local` when you want live integrations:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Effect |
+|----------|--------|
+| _(none)_ | Full demo mode |
+| `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Postgres / Auth / Storage |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server seed / admin |
+| `FLIGHTAWARE_API_KEY` + `NEXT_PUBLIC_ENABLE_LIVE_FLIGHTS=true` | Live FlightAware lookups (server-side only) |
+
+Demo operational data is always labeled **Demo data**. Live flights show the provider name and last-updated time, plus “Confirm with your airline.”
+
+## Product surfaces
+
+- `/` — Flight setup, airport cards, rotating sourced facts
+- `/demo` — Persona switcher for walkthroughs
+- `/trip` — Trip dashboard, timeline, alerts
+- `/trip/map` — Original SVG schematic map + filters
+- `/explore` — Route-aware retail / amenity discovery
+- `/report` — Community disruption reports
+- `/privacy` — Privacy center, opt-out, delete-my-data
+- `/partner/*` — Campaigns, locations, aggregated analytics
+- `/admin/*` — Reports, disruptions, POIs, facts, security waits
+
+## Architecture notes
+
+- **Brand** is centralized in `src/config/brand.ts` (rename the product from one file).
+- **Airport rules** live in `src/config/airports/` (arrival anchors, transit transfers, graphs).
+- **Routing** uses an A* graph engine in `src/lib/routing/` (accessible routes, closures, train wait, checkpoint wait, retail detours).
+- **Providers**: `FlightProvider` (Mock / FlightAware) and `SecurityWaitProvider` (Mock / Manual admin).
+- **Sponsored ranking** is first-party only (35/25/20/10/10). Restrooms, emergency, and accessibility routing are never monetized. Sponsored placements are labeled **Sponsored**.
+- **Maps** are original normalized SVG schematics (0–100 coordinates). No Google Maps, Mapbox, or official airport artwork.
+
+## Database
+
+SQL migrations and RLS policies: `supabase/migrations/`.
+
+When Supabase is not configured, `src/data/repo.ts` serves the same demo world from in-repo seed data.
+
+## Privacy principles
+
+- Navigation utility before advertising
+- Zone-level location only for recommendations/analytics
+- No third-party ad pixels or trackers
+- Retailers never receive exact traveler coordinates
+- Precise browser coordinates are not retained as movement trails
+
+## Tests
+
+```bash
+npm test
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+
+## License
+
+Private MVP — demo merchants are fictional sample listings unless otherwise noted.
