@@ -27,9 +27,29 @@ No API keys are required. The app runs on high-quality **demo data** by default.
 | `npm run seed` | Print / push seed summary (Supabase when configured) |
 | `npm run typecheck` | TypeScript strict check |
 
+## Demo flights
+
+No API keys required. Search any airline + flight number, or tap a curated demo flight on the home screen (delays, gate changes, boarding soon).
+
+## Environment
+
+Copy `.env.example` to `.env.local` when you want optional integrations:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Effect |
+|----------|--------|
+| _(none)_ | Full demo mode (default) |
+| `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Postgres / Auth / Storage |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server seed / admin |
+
+Demo operational data is always labeled **Demo**.
+
 ## Demo personas
 
-No passwords. Open [`/demo`](/demo) or use the persona selector in the header:
+Open [`/demo`](/demo) or use the **Demo** control in the header:
 
 | Persona | What you see |
 |---------|----------------|
@@ -38,28 +58,13 @@ No passwords. Open [`/demo`](/demo) or use the persona selector in the header:
 | Retail partner | `/partner` campaigns, locations, analytics |
 | Airport moderator | `/admin/*` reports, facts, security waits |
 
-Travelers do **not** need an account for the core journey.
+## Demo flights
 
-## Environment
-
-Copy `.env.example` to `.env.local` when you want live integrations:
-
-```bash
-cp .env.example .env.local
-```
-
-| Variable | Effect |
-|----------|--------|
-| _(none)_ | Full demo mode |
-| `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Postgres / Auth / Storage |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server seed / admin |
-| `FLIGHTAWARE_API_KEY` + `NEXT_PUBLIC_ENABLE_LIVE_FLIGHTS=true` | Live FlightAware lookups (server-side only) |
-
-Demo operational data is always labeled **Demo data**. Live flights show the provider name and last-updated time, plus “Confirm with your airline.”
+No API keys required. Search any airline + flight number, or tap a curated demo flight on the home screen (delays, gate changes, boarding soon).
 
 ## Product surfaces
 
-- `/` — Flight setup, airport cards, rotating sourced facts
+- `/` — Flight setup + demo flights + sourced fact
 - `/demo` — Persona switcher for walkthroughs
 - `/trip` — Trip dashboard, timeline, alerts
 - `/trip/map` — Original SVG schematic map + filters
@@ -74,7 +79,7 @@ Demo operational data is always labeled **Demo data**. Live flights show the pro
 - **Brand** is centralized in `src/config/brand.ts` (rename the product from one file).
 - **Airport rules** live in `src/config/airports/` (arrival anchors, transit transfers, graphs).
 - **Routing** uses an A* graph engine in `src/lib/routing/` (accessible routes, closures, train wait, checkpoint wait, retail detours).
-- **Providers**: `FlightProvider` (Mock / FlightAware) and `SecurityWaitProvider` (Mock / Manual admin).
+- **Providers**: mock `FlightProvider` and `SecurityWaitProvider` (admin-editable waits).
 - **Sponsored ranking** is first-party only (35/25/20/10/10). Restrooms, emergency, and accessibility routing are never monetized. Sponsored placements are labeled **Sponsored**.
 - **Maps** are original normalized SVG schematics (0–100 coordinates). No Google Maps, Mapbox, or official airport artwork.
 

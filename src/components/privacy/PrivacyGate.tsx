@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/primitives";
 import { useJourneyStore } from "@/stores/journey";
 
+/** Compact first-visit notice — does not block the whole screen after a beat. */
 export function PrivacyGate() {
   const { privacyAccepted, acceptPrivacy } = useJourneyStore();
   const [hydrated, setHydrated] = useState(false);
@@ -18,29 +18,20 @@ export function PrivacyGate() {
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="privacy-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
+      role="region"
+      aria-label="Privacy notice"
+      className="mb-4 rounded-2xl border border-[var(--line)] bg-white p-4 shadow-sm"
     >
-      <Card className="w-full max-w-md animate-fade-up">
-        <h2 id="privacy-title" className="font-display text-xl font-semibold">
-          Location, simply explained
-        </h2>
-        <p className="mt-2 text-sm text-slate-700">{brand.privacyBlurb}</p>
-        <p className="mt-2 text-sm text-slate-600">
-          You can use flight/gate selection, map “I am here,” or optional browser location. The app
-          stays useful if you decline location permission.
-        </p>
-        <div className="mt-4 flex gap-2">
-          <Button className="flex-1" onClick={acceptPrivacy}>
-            Continue
-          </Button>
-          <Button variant="outline" className="flex-1" asChild>
-            <a href="/privacy">Privacy center</a>
-          </Button>
-        </div>
-      </Card>
+      <p className="text-sm font-semibold text-[var(--brand-deep)]">Privacy, quickly</p>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">{brand.privacyBlurb}</p>
+      <div className="mt-3 flex gap-2">
+        <Button size="sm" onClick={acceptPrivacy}>
+          Got it
+        </Button>
+        <Button size="sm" variant="outline" asChild>
+          <a href="/privacy">Details</a>
+        </Button>
+      </div>
     </div>
   );
 }

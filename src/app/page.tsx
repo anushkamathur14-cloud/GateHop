@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { brand } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge, Card, EmptyState, ErrorState, Label, LoadingState } from "@/components/ui/primitives";
+import { Badge, Card, ErrorState, Label, LoadingState } from "@/components/ui/primitives";
 import { useJourneyStore } from "@/stores/journey";
 import type { AirportCode, ArrivalMode, NormalizedFlight, SecurityPreference } from "@/domain/schemas";
 import { PrivacyGate } from "@/components/privacy/PrivacyGate";
@@ -19,17 +19,17 @@ const AIRPORTS: { code: AirportCode; name: string; city: string }[] = [
 
 const ARRIVAL: { id: ArrivalMode; label: string }[] = [
   { id: "public_transit", label: "Public transit" },
-  { id: "rideshare", label: "Rideshare or taxi" },
-  { id: "dropoff", label: "Being dropped off" },
+  { id: "rideshare", label: "Rideshare / taxi" },
+  { id: "dropoff", label: "Drop-off" },
   { id: "parking", label: "Parking" },
   { id: "already_inside", label: "Already inside" },
 ];
 
 const SECURITY: { id: SecurityPreference; label: string }[] = [
-  { id: "standard", label: "Standard security" },
-  { id: "precheck", label: "TSA PreCheck" },
+  { id: "standard", label: "Standard" },
+  { id: "precheck", label: "PreCheck" },
   { id: "clear", label: "CLEAR" },
-  { id: "accessible", label: "Accessible / step-free" },
+  { id: "accessible", label: "Step-free" },
 ];
 
 export default function HomePage() {
@@ -40,27 +40,45 @@ export default function HomePage() {
   const [departureDate, setDepartureDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [airport, setAirport] = useState<AirportCode>("SEA");
   const [demoFlights, setDemoFlights] = useState<NormalizedFlight[]>([]);
-  const [fact, setFact] = useState<{ headline: string; factText: string; sourceName: string } | null>(null);
+  const [fact, setFact] = useState<{ headline: string; factText: string; sourceName: string } | null>(
+    null,
+  );
   const [step, setStep] = useState<"lookup" | "prefs">("lookup");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [foundFlight, setFoundFlight] = useState<NormalizedFlight | null>(null);
+  const [flightsLoading, setFlightsLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+    setFlightsLoading(true);
     fetch(`/api/flights/demo?origin=${airport}`)
       .then((r) => r.json())
-      .then((d) => setDemoFlights(d.flights ?? []))
-      .catch(() => setDemoFlights([]));
+      .then((d) => {
+        if (!cancelled) setDemoFlights(d.flights ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setDemoFlights([]);
+      })
+      .finally(() => {
+        if (!cancelled) setFlightsLoading(false);
+      });
     fetch(`/api/airports?airport=${airport}`)
       .then((r) => r.json())
       .then((d) => {
         const facts = d.facts ?? [];
-        if (facts.length) setFact(facts[Math.floor(Math.random() * facts.length)]);
+        if (!cancelled && facts.length) {
+          setFact(facts[Math.floor(Math.random() * facts.length)]);
+        }
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [airport]);
 
-  const recent = useMemo(() => demoFlights.slice(0, 4), [demoFlights]);
+  const recent = useMemo(() => demoFlights.slice(0, 6), [demoFlights]);
+  const selectedAirport = AIRPORTS.find((a) => a.code === airport)!;
 
   async function findFlight() {
     setLoading(true);
@@ -119,29 +137,37 @@ export default function HomePage() {
     }
   }
 
+  function pickDemoFlight(f: NormalizedFlight) {
+    setAirlineCode(f.airlineCode);
+    setFlightNumber(f.flightNumber);
+    setFoundFlight(f);
+    store.setFlight(f);
+    store.setAirport(f.origin);
+    setStep("prefs");
+  }
+
   return (
-    <div className="flex flex-col gap-6 animate-fade-up">
+    <div className="flex flex-col gap-5 animate-fade-up">
       <PrivacyGate />
-      <section className="relative overflow-hidden rounded-3xl px-1 pt-2">
-        <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-sky-950 md:text-5xl">
+
+      <section className="pt-1">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+          Airport companion
+        </p>
+        <h1 className="mt-1 font-display text-4xl font-semibold leading-none tracking-tight md:text-5xl">
           {brand.name}
         </h1>
-        <p className="mt-3 max-w-md text-base text-slate-700">{brand.tagline}</p>
-        <p className="mt-3 text-sm text-slate-600">
-          Presenting?{" "}
-          <a href="/demo" className="font-semibold text-sky-900 underline underline-offset-2">
-            Switch demo personas
-          </a>
-          —no login required.
+        <p className="mt-3 max-w-md text-base leading-relaxed text-[var(--muted)]">
+          {brand.tagline}
         </p>
       </section>
 
       {step === "lookup" ? (
         <>
-          <Card className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="airport">Airport</Label>
-              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Airport selector">
+          <Card className="flex flex-col gap-5 p-5">
+            <div>
+              <Label>Airport</Label>
+              <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Airport">
                 {AIRPORTS.map((a) => (
                   <button
                     key={a.code}
@@ -150,41 +176,51 @@ export default function HomePage() {
                       setAirport(a.code);
                       store.setAirport(a.code);
                     }}
-                    className={`min-h-12 rounded-xl border px-2 text-sm font-semibold ${
+                    className={`min-h-14 rounded-xl border px-2 py-2 text-center transition ${
                       airport === a.code
-                        ? "border-sky-800 bg-sky-800 text-white"
-                        : "border-slate-300 bg-white text-slate-800"
+                        ? "border-[var(--brand)] bg-[var(--brand)] text-white"
+                        : "border-[var(--line)] bg-white text-[var(--foreground)] hover:border-slate-400"
                     }`}
                     aria-pressed={airport === a.code}
                   >
-                    {a.code}
+                    <span className="block text-base font-bold">{a.code}</span>
+                    <span
+                      className={`block text-[11px] ${
+                        airport === a.code ? "text-white/85" : "text-[var(--muted)]"
+                      }`}
+                    >
+                      {a.city}
+                    </span>
                   </button>
                 ))}
               </div>
             </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="airline">Airline code</Label>
+                <Label htmlFor="airline">Airline</Label>
                 <Input
                   id="airline"
                   value={airlineCode}
                   onChange={(e) => setAirlineCode(e.target.value.toUpperCase())}
                   maxLength={3}
-                  aria-label="Airline code"
+                  placeholder="AS"
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="flight">Flight number</Label>
+                <Label htmlFor="flight">Flight #</Label>
                 <Input
                   id="flight"
                   value={flightNumber}
                   onChange={(e) => setFlightNumber(e.target.value)}
-                  aria-label="Flight number"
+                  placeholder="102"
+                  inputMode="numeric"
                 />
               </div>
             </div>
+
             <div className="flex flex-col gap-2">
-              <Label htmlFor="date">Departure date</Label>
+              <Label htmlFor="date">Date</Label>
               <Input
                 id="date"
                 type="date"
@@ -192,11 +228,9 @@ export default function HomePage() {
                 onChange={(e) => setDepartureDate(e.target.value)}
               />
             </div>
+
             {error && <ErrorState title="Could not find flight" description={error} />}
-            <p className="text-xs text-slate-500">
-              Demo mode accepts any airline and flight number. Special scenarios: AS 102 (gate change),
-              DL 103 (terminal change), UA 104 (boarding soon).
-            </p>
+
             {loading ? (
               <LoadingState label="Looking up flight…" />
             ) : (
@@ -212,56 +246,36 @@ export default function HomePage() {
           </Card>
 
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-xl font-semibold text-slate-900">Airports</h2>
-            <div className="grid gap-3 md:grid-cols-3">
-              {AIRPORTS.map((a) => (
-                <button
-                  key={a.code}
-                  type="button"
-                  onClick={() => {
-                    setAirport(a.code);
-                    store.setAirport(a.code);
-                  }}
-                  className="rounded-2xl border border-slate-200 bg-white/80 p-4 text-left transition hover:border-sky-700"
-                >
-                  <p className="text-2xl font-semibold text-sky-900">{a.code}</p>
-                  <p className="text-sm text-slate-700">{a.name}</p>
-                  <p className="text-xs text-slate-500">{a.city}</p>
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-semibold">Try a demo flight</h2>
+              <Badge tone="demo">Demo</Badge>
             </div>
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="font-display text-xl font-semibold">Recent demo flights</h2>
-              <Badge tone="demo">{brand.copy.demoBadge}</Badge>
-            </div>
-            {recent.length === 0 ? (
-              <EmptyState title="No demo flights" description="Try another airport." />
+            <p className="text-sm text-[var(--muted)]">
+              Tap one at {selectedAirport.code} to skip typing. Includes delays, gate changes, and
+              boarding soon.
+            </p>
+            {flightsLoading ? (
+              <LoadingState label="Loading demo flights…" />
             ) : (
               <ul className="flex flex-col gap-2">
                 {recent.map((f) => (
                   <li key={f.providerFlightId}>
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-left"
-                      onClick={() => {
-                        setAirlineCode(f.airlineCode);
-                        setFlightNumber(f.flightNumber);
-                        setFoundFlight(f);
-                        store.setFlight(f);
-                        store.setAirport(f.origin);
-                        setStep("prefs");
-                      }}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-white px-4 py-3.5 text-left transition hover:border-[var(--brand)]"
+                      onClick={() => pickDemoFlight(f)}
                     >
-                      <span className="font-semibold">
-                        {f.airlineCode}
-                        {f.flightNumber} → {f.destination}
+                      <span>
+                        <span className="block font-semibold text-[var(--brand-deep)]">
+                          {f.airlineCode}
+                          {f.flightNumber}
+                          <span className="font-normal text-[var(--muted)]"> → {f.destination}</span>
+                        </span>
+                        <span className="mt-0.5 block text-sm text-[var(--muted)]">
+                          Gate {f.gate ?? "—"} · {f.status.replaceAll("_", " ")}
+                        </span>
                       </span>
-                      <span className="text-sm text-slate-600">
-                        {f.status.replace("_", " ")} · Gate {f.gate ?? "—"}
-                      </span>
+                      <span className="shrink-0 text-sm font-semibold text-[var(--brand)]">Use</span>
                     </button>
                   </li>
                 ))}
@@ -270,21 +284,32 @@ export default function HomePage() {
           </section>
         </>
       ) : (
-        <Card className="flex flex-col gap-4">
+        <Card className="flex flex-col gap-5 p-5">
+          <div>
+            <button
+              type="button"
+              className="text-sm font-semibold text-[var(--brand)]"
+              onClick={() => setStep("lookup")}
+            >
+              ← Back
+            </button>
+            <h2 className="mt-2 font-display text-2xl font-semibold">Finish setup</h2>
+            <p className="text-sm text-[var(--muted)]">{selectedAirport.name}</p>
+          </div>
+
           {foundFlight || store.flight ? (
-            <div className="rounded-xl bg-sky-50 p-3">
+            <div className="rounded-xl border border-[var(--line)] bg-slate-50 p-4">
               <div className="flex items-center gap-2">
-                <p className="text-lg font-semibold">
+                <p className="text-xl font-semibold text-[var(--brand-deep)]">
                   {(foundFlight ?? store.flight)!.airlineCode}
                   {(foundFlight ?? store.flight)!.flightNumber}
                 </p>
-                <Badge tone="demo">{brand.copy.demoBadge}</Badge>
+                <Badge tone="demo">Demo</Badge>
               </div>
-              <p className="text-sm text-slate-700">
-                Gate {(foundFlight ?? store.flight)!.gate} · Terminal {(foundFlight ?? store.flight)!.terminal} ·{" "}
-                {(foundFlight ?? store.flight)!.status.replace("_", " ")}
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                Gate {(foundFlight ?? store.flight)!.gate ?? "TBD"} ·{" "}
+                {(foundFlight ?? store.flight)!.status.replaceAll("_", " ")}
               </p>
-              <p className="mt-1 text-xs text-slate-500">{brand.copy.airlineDisclaimer}</p>
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -298,54 +323,77 @@ export default function HomePage() {
             </div>
           )}
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium text-slate-700">How are you arriving?</legend>
-            {ARRIVAL.map((a) => (
-              <label key={a.id} className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 px-3">
-                <input
-                  type="radio"
-                  name="arrival"
-                  checked={store.arrivalMode === a.id}
-                  onChange={() => store.setArrivalMode(a.id)}
-                />
-                {a.label}
-              </label>
-            ))}
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-[var(--brand-deep)]">
+              How are you arriving?
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {ARRIVAL.map((a) => (
+                <label
+                  key={a.id}
+                  className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 ${
+                    store.arrivalMode === a.id
+                      ? "border-[var(--brand)] bg-sky-50"
+                      : "border-[var(--line)] bg-white"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="arrival"
+                    className="accent-[var(--brand)]"
+                    checked={store.arrivalMode === a.id}
+                    onChange={() => store.setArrivalMode(a.id)}
+                  />
+                  <span className="text-sm font-medium">{a.label}</span>
+                </label>
+              ))}
+            </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium text-slate-700">Security preference</legend>
-            {SECURITY.map((s) => (
-              <label key={s.id} className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-200 px-3">
-                <input
-                  type="radio"
-                  name="security"
-                  checked={store.securityPreference === s.id}
-                  onChange={() => store.setSecurityPreference(s.id)}
-                />
-                {s.label}
-              </label>
-            ))}
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-[var(--brand-deep)]">
+              Security
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              {SECURITY.map((s) => (
+                <label
+                  key={s.id}
+                  className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 ${
+                    store.securityPreference === s.id
+                      ? "border-[var(--brand)] bg-sky-50"
+                      : "border-[var(--line)] bg-white"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="security"
+                    className="accent-[var(--brand)]"
+                    checked={store.securityPreference === s.id}
+                    onChange={() => store.setSecurityPreference(s.id)}
+                  />
+                  <span className="text-sm font-medium">{s.label}</span>
+                </label>
+              ))}
+            </div>
           </fieldset>
 
           {error && <ErrorState title="Planning error" description={error} />}
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setStep("lookup")} className="flex-1">
-              Back
-            </Button>
-            <Button onClick={buildPlan} className="flex-1" disabled={loading}>
-              {loading ? "Calculating…" : "See my trip"}
-            </Button>
-          </div>
+          <Button onClick={buildPlan} size="lg" className="w-full" disabled={loading}>
+            {loading ? "Calculating…" : "See my trip"}
+          </Button>
         </Card>
       )}
 
-      {fact && (
-        <Card className="border-teal-200 bg-teal-50/70">
-          <p className="text-xs font-semibold uppercase tracking-wide text-teal-900">{brand.copy.factHome}</p>
-          <p className="mt-2 font-display text-lg font-semibold text-slate-900">{fact.headline}</p>
-          <p className="mt-1 text-sm text-slate-700">{fact.factText}</p>
-          <p className="mt-2 text-xs text-slate-500">Source: {fact.sourceName} · Sourced fact</p>
+      {step === "lookup" && fact && (
+        <Card className="border-teal-200 bg-teal-50/80 p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-teal-900">
+            {brand.copy.factHome}
+          </p>
+          <p className="mt-2 font-display text-lg font-semibold text-[var(--brand-deep)]">
+            {fact.headline}
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">{fact.factText}</p>
+          <p className="mt-2 text-xs text-[var(--muted)]">Source: {fact.sourceName}</p>
         </Card>
       )}
     </div>

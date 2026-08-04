@@ -70,10 +70,15 @@ export default function TripPage() {
   if (refreshing && !plan) return <LoadingState label="Building your trip…" />;
   if (!plan) {
     return (
-      <EmptyState
-        title="No active trip"
-        description="Look up a flight or pick an airport to get started."
-      />
+      <div className="flex flex-col gap-4">
+        <EmptyState
+          title="No active trip"
+          description="Look up a flight or pick an airport to get started."
+        />
+        <Button asChild>
+          <Link href="/">Start a trip</Link>
+        </Button>
+      </div>
     );
   }
 

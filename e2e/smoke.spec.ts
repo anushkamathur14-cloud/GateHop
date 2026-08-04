@@ -1,11 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 async function dismissPrivacy(page: import("@playwright/test").Page) {
-  const dialog = page.getByRole("dialog", { name: /Location, simply explained/i });
-  await dialog.waitFor({ state: "visible", timeout: 5_000 }).catch(() => undefined);
-  if (await dialog.isVisible().catch(() => false)) {
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(dialog).toBeHidden({ timeout: 5_000 });
+  const gotIt = page.getByRole("button", { name: "Got it" });
+  if (await gotIt.count()) {
+    await gotIt.click();
   }
 }
 
@@ -23,13 +21,14 @@ test.describe("GateHop traveler smoke", () => {
     await expect(
       page.getByText("Know where to go, what is open, and what is worth the detour."),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "SEA" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /SEA/ }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Try a demo flight" })).toBeVisible();
   });
 
   test("continue without flight reaches trip dashboard", async ({ page }) => {
     await page.goto("/");
     await dismissPrivacy(page);
-    await page.getByRole("button", { name: "SEA" }).first().click();
+    await page.getByRole("button", { name: /SEA/ }).first().click();
     await page.getByRole("button", { name: "Continue without a flight" }).click();
     await expect(page.getByRole("button", { name: "See my trip" })).toBeVisible();
     const gate = page.locator("#gate");

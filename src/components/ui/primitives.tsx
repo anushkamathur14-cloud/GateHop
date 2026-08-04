@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
     <label
-      className={cn("text-sm font-medium text-slate-700", className)}
+      className={cn("text-sm font-semibold text-[var(--brand-deep)]", className)}
       {...props}
     />
   );
@@ -42,7 +42,7 @@ export function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur",
+        "rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgba(11,31,51,0.04)]",
         className,
       )}
       {...props}
@@ -52,9 +52,9 @@ export function Card({ className, ...props }: React.ComponentProps<"div">) {
 
 export function EmptyState({ title, description }: { title: string; description: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/50 p-8 text-center">
-      <p className="text-lg font-semibold text-slate-900">{title}</p>
-      <p className="max-w-sm text-sm text-slate-600">{description}</p>
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--line)] bg-white/70 p-8 text-center">
+      <p className="text-lg font-semibold text-[var(--brand-deep)]">{title}</p>
+      <p className="max-w-sm text-sm text-[var(--muted)]">{description}</p>
     </div>
   );
 }
@@ -73,8 +73,8 @@ export function ErrorState({ title, description }: { title: string; description:
 
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3 p-6 text-slate-700" role="status" aria-live="polite">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-sky-800 border-t-transparent" />
+    <div className="flex items-center gap-3 p-6 text-[var(--foreground)]" role="status" aria-live="polite">
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" />
       <span>{label}</span>
     </div>
   );

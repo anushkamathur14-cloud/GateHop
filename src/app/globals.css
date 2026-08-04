@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #eef3f8;
-  --foreground: #0f172a;
-  --brand: #0f4c81;
-  --accent: #0f766e;
-  --surface: rgba(255, 255, 255, 0.88);
-  --warning: #b45309;
-  --danger: #be123c;
+  --background: #f3f6fa;
+  --foreground: #0b1f33;
+  --brand: #0b4f7a;
+  --brand-deep: #083552;
+  --accent: #0d6b63;
+  --surface: #ffffff;
+  --muted: #5b6b7c;
+  --line: #d5dee8;
+  --warning: #9a3412;
+  --danger: #9f1239;
 }
 
 @theme inline {
@@ -15,16 +18,16 @@
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
   --color-accent: var(--accent);
-  --font-sans: var(--font-display);
+  --font-sans: var(--font-body);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
 }
 
 body {
   background:
-    radial-gradient(1200px 600px at 10% -10%, #cfe0f2 0%, transparent 55%),
-    radial-gradient(900px 500px at 100% 0%, #d7ebe6 0%, transparent 50%),
-    linear-gradient(180deg, #e8eef5 0%, #f4f7fb 40%, #eef3f8 100%);
+    radial-gradient(900px 420px at 0% -5%, #c9dff0 0%, transparent 55%),
+    radial-gradient(700px 360px at 100% 0%, #cfe8e2 0%, transparent 45%),
+    #f3f6fa;
   color: var(--foreground);
   font-family: var(--font-body), system-ui, sans-serif;
   min-height: 100vh;
@@ -35,12 +38,13 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display), Georgia, serif;
+  color: var(--brand-deep);
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -54,12 +58,12 @@ h3,
     opacity: 1;
   }
   50% {
-    opacity: 0.7;
+    opacity: 0.75;
   }
 }
 
 .animate-fade-up {
-  animation: fade-up 0.5s ease-out both;
+  animation: fade-up 0.45s ease-out both;
 }
 
 .animate-pulse-soft {
