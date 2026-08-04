@@ -36,7 +36,7 @@ export default function HomePage() {
   const router = useRouter();
   const store = useJourneyStore();
   const [airlineCode, setAirlineCode] = useState("AS");
-  const [flightNumber, setFlightNumber] = useState("123");
+  const [flightNumber, setFlightNumber] = useState("102");
   const [departureDate, setDepartureDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [airport, setAirport] = useState<AirportCode>("SEA");
   const [demoFlights, setDemoFlights] = useState<NormalizedFlight[]>([]);
@@ -193,6 +193,10 @@ export default function HomePage() {
               />
             </div>
             {error && <ErrorState title="Could not find flight" description={error} />}
+            <p className="text-xs text-slate-500">
+              Demo mode accepts any airline and flight number. Special scenarios: AS 102 (gate change),
+              DL 103 (terminal change), UA 104 (boarding soon).
+            </p>
             {loading ? (
               <LoadingState label="Looking up flight…" />
             ) : (
